@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>01 · Buttons &amp; Click Feedback — Micro-Interactions</title>
+<style>
+  /* ============================================================
+     SHARED BASE  (identical tokens + page chrome in every lesson)
+     ============================================================ */
+  :root {
+    --bg:#f4f5fb; --surface:#fff; --ink:#1a1b2e; --muted:#6b7088; --line:#e7e9f3;
+    --accent:#6366f1; --accent-2:#ec4899; --accent-soft:#eef0ff;
+    --success:#16a34a; --danger:#ef4444; --warn:#f59e0b;
+    --shadow-sm:0 1px 2px rgba(20,20,50,.06),0 1px 3px rgba(20,20,50,.07);
+    --shadow-md:0 6px 18px rgba(20,20,50,.09);
+    --shadow-lg:0 18px 40px rgba(20,20,50,.16);
+    --ease-spring:cubic-bezier(.34,1.56,.64,1);
+    --ease-out:cubic-bezier(.16,1,.3,1);
+    --ease-std:cubic-bezier(.4,0,.2,1);
+    --radius:16px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:var(--font); background:var(--bg); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 24px; }
+
+  /* sticky lesson nav */
+  .topnav {
+    position:sticky; top:0; z-index:50;
+    backdrop-filter:saturate(180%) blur(12px);
+    background:rgba(244,245,251,.8);
+    border-bottom:1px solid var(--line);
+  }
+  .topnav__inner { max-width:1100px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; gap:18px; }
+  .topnav a { text-decoration:none; color:var(--muted); font-size:14px; font-weight:600; transition:color .25s ease; }
+  .topnav a:hover { color:var(--ink); }
+  .topnav a.home { color:var(--accent); margin-right:auto; }
+  .topnav a.active { color:var(--ink); }
+  @media (max-width:720px){ .topnav a:not(.home):not(.active){ display:none; } }
+
+  /* lesson header */
+  .lead { padding:54px 0 30px; }
+  .lead__kicker { font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .lead h1 { font-size:clamp(30px,5vw,44px); letter-spacing:-.02em; margin:10px 0 12px; }
+  .lead p { max-width:640px; color:var(--muted); font-size:17px; }
+
+  /* demo grid + card */
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:22px; padding-bottom:64px; }
+  .demo { display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow-sm); }
+  .demo__head { display:flex; align-items:center; gap:12px; padding:18px 22px 0; }
+  .demo__num { font-family:var(--mono); font-size:13px; font-weight:700; color:var(--accent); background:var(--accent-soft); padding:3px 9px; border-radius:7px; }
+  .demo__head h3 { font-size:18px; letter-spacing:-.01em; }
+  .demo__stage {
+    flex:1; display:grid; place-items:center; gap:14px;
+    min-height:190px; padding:30px 22px;
+    background:
+      radial-gradient(440px 200px at 50% 0, rgba(99,102,241,.045), transparent 70%),
+      repeating-linear-gradient(45deg, transparent 0 11px, rgba(99,102,241,.022) 11px 12px);
+  }
+  .demo__notes { border-top:1px solid var(--line); padding:16px 22px 20px; display:grid; gap:4px; }
+  .tag { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  .tag.warmer { color:var(--accent-2); }
+  .demo__notes p.body { font-size:14px; color:var(--muted); margin-bottom:8px; }
+  .demo__notes p.body b { color:var(--ink); font-weight:600; }
+  .hint { font-size:12.5px; color:var(--muted); font-style:italic; }
+
+  @media (max-width:720px){ .grid{ grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion:reduce){ *{ transition:none!important; animation:none!important; } }
+
+  /* ============================================================
+     DEMO 01 · TACTILE PRESS
+     ============================================================ */
+  .btn-tactile {
+    font:inherit; font-weight:600; font-size:16px; color:#fff; cursor:pointer;
+    border:none; padding:14px 28px; border-radius:12px;
+    background:linear-gradient(180deg,#7a7cf6,var(--accent));
+    box-shadow:0 4px 0 #4244c9, 0 8px 14px rgba(99,102,241,.4);
+    transition:transform .12s var(--ease-std), box-shadow .12s var(--ease-std);
+  }
+  .btn-tactile:hover { transform:translateY(-1px); box-shadow:0 5px 0 #4244c9,0 10px 18px rgba(99,102,241,.45); }
+  /* the "press": button sinks toward its own shadow */
+  .btn-tactile:active { transform:translateY(4px); box-shadow:0 0 0 #4244c9,0 2px 6px rgba(99,102,241,.4); }
+
+  /* ============================================================
+     DEMO 02 · RIPPLE
+     ============================================================ */
+  .btn-ripple {
+    position:relative; overflow:hidden;
+    font:inherit; font-weight:600; font-size:16px; color:#fff; cursor:pointer;
+    border:none; padding:15px 30px; border-radius:12px;
+    background:var(--ink);
+    transition:transform .15s var(--ease-std);
+  }
+  .btn-ripple:active { transform:scale(.98); }
+  .ripple {
+    position:absolute; border-radius:50%; transform:scale(0);
+    background:rgba(255,255,255,.5); pointer-events:none;
+    animation:ripple .6s var(--ease-out);
+  }
+  @keyframes ripple { to { transform:scale(2.4); opacity:0; } }
+
+  /* ============================================================
+     DEMO 03 · STATEFUL SUBMIT  (idle → loading → success)
+     ============================================================ */
+  .btn-state {
+    position:relative; min-width:170px; height:50px;
+    font:inherit; font-weight:600; font-size:15px; color:#fff; cursor:pointer;
+    border:none; border-radius:12px; padding:0 26px;
+    background:var(--accent); overflow:hidden;
+    display:inline-grid; place-items:center;
+    transition:background .35s var(--ease-out), min-width .4s var(--ease-out);
+  }
+  .btn-state > span { grid-area:1/1; display:flex; align-items:center; gap:9px; transition:opacity .25s ease, transform .25s ease; }
+  .btn-state .s-load, .btn-state .s-done { opacity:0; transform:scale(.6); }
+  .btn-state.is-loading { min-width:50px; padding:0; pointer-events:none; }
+  .btn-state.is-loading .s-idle { opacity:0; transform:scale(.6); }
+  .btn-state.is-loading .s-load { opacity:1; transform:scale(1); }
+  .btn-state.is-done { background:var(--success); pointer-events:none; min-width:50px; padding:0; }
+  .btn-state.is-done .s-idle { opacity:0; transform:scale(.6); }
+  .btn-state.is-done .s-done { opacity:1; transform:scale(1); }
+  .spinner { width:20px; height:20px; border:2.5px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .check-svg { width:22px; height:22px; }
+  .check-svg path { stroke-dasharray:24; stroke-dashoffset:24; }
+  /* draw the tick only when the success state activates, so it replays each time */
+  .btn-state.is-done .check-svg path { animation:draw .4s var(--ease-out) .1s forwards; }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+
+  /* ============================================================
+     DEMO 04 · MAGNETIC BUTTON
+     ============================================================ */
+  .magnet-zone { padding:30px; display:grid; place-items:center; }
+  .btn-magnet {
+    font:inherit; font-weight:600; font-size:16px; color:var(--accent); cursor:pointer;
+    border:2px solid var(--accent); background:var(--surface);
+    padding:14px 30px; border-radius:999px;
+    transition:transform .25s var(--ease-out), background .25s ease, color .25s ease;
+    will-change:transform;
+  }
+  .btn-magnet:hover { background:var(--accent); color:#fff; }
+
+  /* ============================================================
+     DEMO 05 · LIKE BURST
+     ============================================================ */
+  .like-wrap { position:relative; }
+  .btn-like {
+    position:relative; z-index:2;
+    width:74px; height:74px; border-radius:50%; cursor:pointer;
+    border:1px solid var(--line); background:var(--surface);
+    display:grid; place-items:center; box-shadow:var(--shadow-sm);
+    transition:transform .2s var(--ease-spring);
+  }
+  .btn-like:active { transform:scale(.9); }
+  .btn-like svg { width:32px; height:32px; transition:transform .3s var(--ease-spring); }
+  .btn-like .heart-path { fill:none; stroke:var(--muted); stroke-width:2; transition:fill .25s ease, stroke .25s ease; }
+  .btn-like.liked svg { animation:heart-pop .45s var(--ease-spring); }
+  .btn-like.liked .heart-path { fill:var(--accent-2); stroke:var(--accent-2); }
+  @keyframes heart-pop { 0%{transform:scale(1);} 35%{transform:scale(.8);} 70%{transform:scale(1.25);} 100%{transform:scale(1);} }
+  .particle {
+    position:absolute; top:50%; left:50%; width:8px; height:8px; border-radius:50%;
+    background:var(--accent-2); pointer-events:none;
+    animation:burst .55s var(--ease-out) forwards;
+  }
+  @keyframes burst {
+    0%   { transform:translate(-50%,-50%) translate(0,0) scale(1); opacity:1; }
+    100% { transform:translate(-50%,-50%) translate(var(--dx),var(--dy)) scale(0); opacity:0; }
+  }
+  .like-count { font-size:14px; color:var(--muted); font-weight:600; }
+
+  /* ============================================================
+     DEMO 06 · COPY TO CLIPBOARD
+     ============================================================ */
+  .copy-field {
+    display:flex; align-items:center; gap:12px;
+    background:var(--ink); color:#fff; border-radius:12px;
+    padding:6px 6px 6px 18px; font-family:var(--mono);
+  }
+  .copy-field code { font-size:15px; letter-spacing:.04em; }
+  .btn-copy {
+    position:relative; font:inherit; font-family:var(--font); font-weight:600; font-size:13px;
+    color:var(--ink); background:#fff; border:none; cursor:pointer;
+    padding:9px 14px; border-radius:8px; min-width:84px;
+    transition:transform .15s var(--ease-std), background .25s ease, color .25s ease;
+  }
+  .btn-copy:active { transform:scale(.95); }
+  .btn-copy.copied { background:var(--success); color:#fff; }
+
+  /* ============================================================
+     DEMO 07 · TOGGLE SWITCH
+     ============================================================ */
+  .switch-row { display:flex; align-items:center; gap:14px; }
+  .switch-row label { font-size:15px; font-weight:600; cursor:pointer; user-select:none; }
+  .switch { position:relative; width:58px; height:32px; cursor:pointer; }
+  .switch input { position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; }
+  .switch .track {
+    position:absolute; inset:0; border-radius:999px; background:#cdd0e0;
+    transition:background .3s var(--ease-out);
+  }
+  .switch .thumb {
+    position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%;
+    background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.25);
+    transition:transform .35s var(--ease-spring);
+  }
+  .switch input:checked ~ .track { background:var(--success); }
+  .switch input:checked ~ .thumb { transform:translateX(26px); }
+  .switch input:focus-visible ~ .track { box-shadow:0 0 0 3px var(--accent-soft); }
+
+  /* ============================================================
+     DEMO 08 · HAMBURGER → X MORPH
+     ============================================================ */
+  .btn-burger {
+    width:56px; height:56px; border-radius:14px; cursor:pointer;
+    border:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow-sm);
+    display:grid; place-items:center; gap:0;
+    transition:transform .2s var(--ease-spring);
+  }
+  .btn-burger:active { transform:scale(.92); }
+  .btn-burger .bars { position:relative; width:24px; height:18px; }
+  .btn-burger .bars span {
+    position:absolute; left:0; width:100%; height:2.5px; border-radius:2px; background:var(--ink);
+    transition:transform .4s var(--ease-spring), opacity .25s ease, top .4s var(--ease-spring);
+  }
+  .btn-burger .bars span:nth-child(1){ top:0; }
+  .btn-burger .bars span:nth-child(2){ top:50%; transform:translateY(-50%); }
+  .btn-burger .bars span:nth-child(3){ top:100%; transform:translateY(-100%); }
+  .btn-burger.open .bars span:nth-child(1){ top:50%; transform:translateY(-50%) rotate(45deg); }
+  .btn-burger.open .bars span:nth-child(2){ opacity:0; transform:translateY(-50%) scaleX(0); }
+  .btn-burger.open .bars span:nth-child(3){ top:50%; transform:translateY(-50%) rotate(-45deg); }
+  .burger-label { font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+
+  <nav class="topnav">
+    <div class="topnav__inner">
+      <a href="index.html" class="home">← Kit home</a>
+      <a href="01-buttons-and-clicks.html" class="active">01 Buttons</a>
+      <a href="02-forms-and-inputs.html">02 Forms</a>
+      <a href="03-feedback-and-status.html">03 Feedback</a>
+      <a href="04-navigation-and-content.html">04 Navigation</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <header class="lead">
+      <div class="lead__kicker">Lesson 01 · 8 interactions</div>
+      <h1>Buttons &amp; Click Feedback</h1>
+      <p>A button is a promise that something will happen. These interactions make that
+         promise feel physical — responding the instant a finger lands, confirming the
+         result, and adding small moments of delight. Hover, click, and toggle everything below.</p>
+    </header>
+
+    <main class="grid">
+
+      <!-- 01 TACTILE PRESS -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">01</span><h3>Tactile press</h3></div>
+        <div class="demo__stage">
+          <button class="btn-tactile">Add to cart</button>
+          <p class="hint">Click and hold — it sinks like a real key.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body">Primary actions on <b>checkout, pricing, and CTA buttons</b> where you want a confident, physical "I pressed it" feeling.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">A hard bottom shadow implies depth; on <code>:active</code> the button drops <b>into</b> that shadow. The short 120ms timing keeps it feeling instant, never sluggish.</p>
+        </div>
+      </article>
+
+      <!-- 02 RIPPLE -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">02</span><h3>Material ripple</h3></div>
+        <div class="demo__stage">
+          <button class="btn-ripple" id="rippleBtn">Submit</button>
+          <p class="hint">The ripple starts exactly where you click.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body">Touch-first surfaces — <b>Android apps, FABs, list rows</b> — where the tap point needs visible acknowledgement on a large target.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">Anchoring the ripple to the cursor's <b>exact coordinates</b> ties cause to effect. It answers "did it register my tap, and where?" in one gesture.</p>
+        </div>
+      </article>
+
+      <!-- 03 STATEFUL SUBMIT -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">03</span><h3>Stateful submit</h3></div>
+        <div class="demo__stage">
+          <button class="btn-state" id="stateBtn">
+            <span class="s-idle">Place order</span>
+            <span class="s-load"><span class="spinner"></span></span>
+            <span class="s-done">
+              <svg class="check-svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6"/></svg>
+            </span>
+          </button>
+          <p class="hint">Click to watch idle → loading → success.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body">Any action with a wait: <b>payments, sign-ups, saving a form.</b> The button becomes its own progress indicator.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">One element carries three states, so attention never leaves the click point. Collapsing to a spinner <b>also disables it</b> — preventing double-submits without an alert.</p>
+        </div>
+      </article>
+
+      <!-- 04 MAGNETIC -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">04</span><h3>Magnetic pull</h3></div>
+        <div class="demo__stage">
+          <div class="magnet-zone" id="magnetZone">
+            <button class="btn-magnet" id="magnetBtn">Get started</button>
+          </div>
+          <p class="hint">Move your cursor near it — it leans toward you.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag warmer">Use case</p>
+          <p class="body">A single <b>hero CTA</b> on landing pages or portfolios, where one button should feel special and draw the eye.</p>
+          <p class="tag warmer">Why it works</p>
+          <p class="body">Slight movement toward the cursor reads as "eagerness." Use it <b>sparingly</b> — one per screen. On everything at once it becomes noise.</p>
+        </div>
+      </article>
+
+      <!-- 05 LIKE BURST -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">05</span><h3>Like burst</h3></div>
+        <div class="demo__stage">
+          <div class="like-wrap">
+            <button class="btn-like" id="likeBtn" aria-pressed="false" aria-label="Like">
+              <svg viewBox="0 0 24 24"><path class="heart-path" d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 4.8 5.4 4.8c2 0 3.3 1.1 4.1 2.3l.5.8.5-.8c.8-1.2 2.1-2.3 4.1-2.3 3.4 0 5 3.6 3.4 6.9C19.5 16.4 12 21 12 21z"/></svg>
+            </button>
+          </div>
+          <span class="like-count" id="likeCount">128 likes</span>
+        </div>
+        <div class="demo__notes">
+          <p class="tag warmer">Use case</p>
+          <p class="body">Social actions — <b>likes, favorites, saves, reactions.</b> The classic Twitter/Instagram heart.</p>
+          <p class="tag warmer">Why it works</p>
+          <p class="body">A color flip alone is easy to miss. The <b>scale pop + particle burst</b> rewards the tap and makes a tiny action feel celebratory, encouraging repeat engagement.</p>
+        </div>
+      </article>
+
+      <!-- 06 COPY TO CLIPBOARD -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">06</span><h3>Copy to clipboard</h3></div>
+        <div class="demo__stage">
+          <div class="copy-field">
+            <code id="codeText">SAVE20-WELCOME</code>
+            <button class="btn-copy" id="copyBtn">Copy</button>
+          </div>
+          <p class="hint">Click — the label confirms the copy, then resets.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Coupon codes, API keys, share links, install commands.</b> Anything a user needs to paste elsewhere.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">Copying is invisible by nature. A momentary <b>"Copied!"</b> swap (then auto-revert) confirms success without a disruptive popup — and tells the user it's safe to leave.</p>
+        </div>
+      </article>
+
+      <!-- 07 TOGGLE SWITCH -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">07</span><h3>Toggle switch</h3></div>
+        <div class="demo__stage">
+          <div class="switch-row">
+            <span class="switch">
+              <input type="checkbox" id="toggle1" />
+              <span class="track"></span>
+              <span class="thumb"></span>
+            </span>
+            <label for="toggle1">Enable notifications</label>
+          </div>
+          <p class="hint">Flip it — the thumb glides with a slight overshoot.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Settings and preferences</b> that apply instantly (no Save button): dark mode, notifications, Wi-Fi.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">The thumb travel + color change makes on/off unmistakable at a glance. The <b>spring easing</b> gives it a satisfying physical "click" without sound. Built on a real checkbox, so it's keyboard-accessible.</p>
+        </div>
+      </article>
+
+      <!-- 08 HAMBURGER MORPH -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">08</span><h3>Hamburger → X morph</h3></div>
+        <div class="demo__stage">
+          <button class="btn-burger" id="burgerBtn" aria-label="Toggle menu" aria-expanded="false">
+            <span class="bars"><span></span><span></span><span></span></span>
+          </button>
+          <span class="burger-label" id="burgerLabel">Menu closed</span>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body">The <b>mobile menu button</b> on virtually every responsive site. Opens nav; the same button closes it.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">Morphing the three lines <b>into</b> the close icon shows they're the same control in two states. The continuous motion teaches "tap again to undo" — no second icon needed.</p>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+<script>
+/* =====================================================================
+   All interaction logic. Each block maps to one demo above.
+   Kept vanilla + commented so it's easy to read and reuse.
+   ===================================================================== */
+
+/* --- 02 · RIPPLE: spawn a circle at the click point, let CSS animate it --- */
+document.getElementById('rippleBtn').addEventListener('click', function (e) {
+  const rect = this.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);     // big enough to cover the button
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple';
+  ripple.style.width = ripple.style.height = size + 'px';
+  ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+  ripple.style.top  = (e.clientY - rect.top  - size / 2) + 'px';
+  this.appendChild(ripple);
+  ripple.addEventListener('animationend', () => ripple.remove()); // clean up
+});
+
+/* --- 03 · STATEFUL SUBMIT: idle → loading (1.4s) → success (1.6s) → reset --- */
+document.getElementById('stateBtn').addEventListener('click', function () {
+  if (this.classList.contains('is-loading') || this.classList.contains('is-done')) return;
+  const btn = this;
+  btn.classList.add('is-loading');
+  setTimeout(() => {
+    btn.classList.replace('is-loading', 'is-done');
+    setTimeout(() => btn.classList.remove('is-done'), 1600); // revert so demo is repeatable
+  }, 1400);
+});
+
+/* --- 04 · MAGNETIC: translate the button a fraction of the cursor's offset --- */
+(function () {
+  const zone = document.getElementById('magnetZone');
+  const btn  = document.getElementById('magnetBtn');
+  const STRENGTH = 0.4; // 0 = none, 1 = follows cursor exactly
+  zone.addEventListener('mousemove', (e) => {
+    const r = btn.getBoundingClientRect();
+    const x = e.clientX - (r.left + r.width / 2);
+    const y = e.clientY - (r.top + r.height / 2);
+    btn.style.transform = `translate(${x * STRENGTH}px, ${y * STRENGTH}px)`;
+  });
+  zone.addEventListener('mouseleave', () => { btn.style.transform = ''; }); // springs home
+})();
+
+/* --- 05 · LIKE BURST: toggle state, bump the count, emit particles --- */
+(function () {
+  const btn = document.getElementById('likeBtn');
+  const countEl = document.getElementById('likeCount');
+  const base = 128;
+  btn.addEventListener('click', function () {
+    const liked = btn.classList.toggle('liked');
+    btn.setAttribute('aria-pressed', liked);
+    countEl.textContent = (base + (liked ? 1 : 0)) + ' likes';
+    if (!liked) return;                                 // only celebrate on "like"
+    for (let i = 0; i < 10; i++) {                      // fling 10 particles outward
+      const p = document.createElement('span');
+      p.className = 'particle';
+      const angle = (Math.PI * 2 * i) / 10;
+      const dist  = 34 + Math.random() * 16;
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      p.style.background = i % 2 ? 'var(--accent-2)' : 'var(--accent)';
+      btn.parentElement.appendChild(p);
+      p.addEventListener('animationend', () => p.remove());
+    }
+  });
+})();
+
+/* --- 06 · COPY: write to clipboard, swap label to "Copied!", auto-revert --- */
+(function () {
+  const btn = document.getElementById('copyBtn');
+  const text = document.getElementById('codeText').textContent;
+  btn.addEventListener('click', async function () {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) { /* clipboard may be blocked in some sandboxes; UI still demos */ }
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1600);
+  });
+})();
+
+/* --- 08 · HAMBURGER: toggle the .open class + accessible state/label --- */
+(function () {
+  const btn = document.getElementById('burgerBtn');
+  const label = document.getElementById('burgerLabel');
+  btn.addEventListener('click', function () {
+    const open = btn.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open);
+    label.textContent = open ? 'Menu open' : 'Menu closed';
+  });
+})();
+</script>
+</body>
+</html>

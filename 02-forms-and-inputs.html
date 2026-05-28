@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>02 · Forms &amp; Inputs — Micro-Interactions</title>
+<style>
+  /* ============ SHARED BASE (same tokens + chrome as lesson 01) ============ */
+  :root {
+    --bg:#f4f5fb; --surface:#fff; --ink:#1a1b2e; --muted:#6b7088; --line:#e7e9f3;
+    --accent:#6366f1; --accent-2:#ec4899; --accent-soft:#eef0ff;
+    --success:#16a34a; --danger:#ef4444; --warn:#f59e0b;
+    --shadow-sm:0 1px 2px rgba(20,20,50,.06),0 1px 3px rgba(20,20,50,.07);
+    --shadow-md:0 6px 18px rgba(20,20,50,.09);
+    --shadow-lg:0 18px 40px rgba(20,20,50,.16);
+    --ease-spring:cubic-bezier(.34,1.56,.64,1);
+    --ease-out:cubic-bezier(.16,1,.3,1);
+    --ease-std:cubic-bezier(.4,0,.2,1);
+    --radius:16px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:var(--font); background:var(--bg); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 24px; }
+  .topnav { position:sticky; top:0; z-index:50; backdrop-filter:saturate(180%) blur(12px); background:rgba(244,245,251,.8); border-bottom:1px solid var(--line); }
+  .topnav__inner { max-width:1100px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; gap:18px; }
+  .topnav a { text-decoration:none; color:var(--muted); font-size:14px; font-weight:600; transition:color .25s ease; }
+  .topnav a:hover { color:var(--ink); }
+  .topnav a.home { color:var(--accent); margin-right:auto; }
+  .topnav a.active { color:var(--ink); }
+  @media (max-width:720px){ .topnav a:not(.home):not(.active){ display:none; } }
+  .lead { padding:54px 0 30px; }
+  .lead__kicker { font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .lead h1 { font-size:clamp(30px,5vw,44px); letter-spacing:-.02em; margin:10px 0 12px; }
+  .lead p { max-width:640px; color:var(--muted); font-size:17px; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:22px; padding-bottom:64px; }
+  .demo { display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow-sm); }
+  .demo__head { display:flex; align-items:center; gap:12px; padding:18px 22px 0; }
+  .demo__num { font-family:var(--mono); font-size:13px; font-weight:700; color:var(--accent); background:var(--accent-soft); padding:3px 9px; border-radius:7px; }
+  .demo__head h3 { font-size:18px; letter-spacing:-.01em; }
+  .demo__stage { flex:1; display:grid; place-items:center; gap:14px; min-height:190px; padding:30px 22px;
+    background:radial-gradient(440px 200px at 50% 0, rgba(99,102,241,.045), transparent 70%),
+      repeating-linear-gradient(45deg, transparent 0 11px, rgba(99,102,241,.022) 11px 12px); }
+  .demo__notes { border-top:1px solid var(--line); padding:16px 22px 20px; display:grid; gap:4px; }
+  .tag { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  .demo__notes p.body { font-size:14px; color:var(--muted); margin-bottom:8px; }
+  .demo__notes p.body b { color:var(--ink); font-weight:600; }
+  code { font-family:var(--mono); background:var(--accent-soft); color:var(--accent); padding:1px 5px; border-radius:5px; font-size:.9em; }
+  .hint { font-size:12.5px; color:var(--muted); font-style:italic; }
+  @media (max-width:720px){ .grid{ grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion:reduce){ *{ transition:none!important; animation:none!important; } }
+
+  /* shared field width inside stages */
+  .field-w { width:100%; max-width:300px; }
+
+  /* ===== 09 · FLOATING LABEL ===== */
+  .float { position:relative; }
+  .float input {
+    width:100%; font:inherit; font-size:16px; color:var(--ink);
+    padding:20px 14px 8px; border:1.5px solid var(--line); border-radius:10px;
+    background:var(--surface); outline:none;
+    transition:border-color .25s ease, box-shadow .25s ease;
+  }
+  .float label {
+    position:absolute; left:14px; top:15px; color:var(--muted); font-size:16px;
+    pointer-events:none; transform-origin:left top;
+    transition:transform .2s var(--ease-out), color .2s ease;
+  }
+  .float input:focus { border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  /* float the label up when focused OR when it has content */
+  .float input:focus + label,
+  .float input:not(:placeholder-shown) + label {
+    transform:translateY(-11px) scale(.75); color:var(--accent);
+  }
+
+  /* ===== 10 · LIVE VALIDATION ===== */
+  .valid { position:relative; }
+  .valid input {
+    width:100%; font:inherit; font-size:16px; padding:13px 42px 13px 14px;
+    border:1.5px solid var(--line); border-radius:10px; outline:none;
+    transition:border-color .25s ease, box-shadow .25s ease;
+  }
+  .valid .vicon { position:absolute; right:14px; top:50%; transform:translateY(-50%) scale(.4); opacity:0; transition:transform .3s var(--ease-spring), opacity .2s ease; width:20px; height:20px; }
+  .valid.ok input { border-color:var(--success); }
+  .valid.ok .vicon.tick { opacity:1; transform:translateY(-50%) scale(1); }
+  .valid.bad input { border-color:var(--danger); }
+  .valid.bad .vicon.cross { opacity:1; transform:translateY(-50%) scale(1); }
+  .valid.bad input { animation:shake .35s ease; }
+  @keyframes shake { 10%,90%{transform:translateX(-1px);} 30%,70%{transform:translateX(3px);} 50%{transform:translateX(-4px);} }
+  .vmsg { font-size:12.5px; min-height:16px; color:var(--muted); transition:color .2s ease; }
+  .valid.bad ~ .vmsg { color:var(--danger); }
+  .valid.ok ~ .vmsg { color:var(--success); }
+
+  /* ===== 11 · PASSWORD STRENGTH ===== */
+  .pw input { width:100%; font:inherit; font-size:16px; padding:13px 14px; border:1.5px solid var(--line); border-radius:10px; outline:none; transition:border-color .25s ease, box-shadow .25s ease; }
+  .pw input:focus { border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .pw-bars { display:flex; gap:6px; margin-top:10px; }
+  .pw-bars span { flex:1; height:6px; border-radius:3px; background:var(--line); transition:background .35s var(--ease-out); }
+  .pw-label { font-size:12.5px; font-weight:600; margin-top:8px; min-height:16px; transition:color .25s ease; color:var(--muted); }
+
+  /* ===== 12 · CHARACTER COUNTER ===== */
+  .cc textarea { width:100%; font:inherit; font-size:15px; resize:none; padding:13px 14px; border:1.5px solid var(--line); border-radius:10px; outline:none; min-height:84px; transition:border-color .25s ease, box-shadow .25s ease; }
+  .cc textarea:focus { border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .cc-foot { display:flex; justify-content:flex-end; margin-top:8px; }
+  .cc-count { font-size:12.5px; font-variant-numeric:tabular-nums; color:var(--muted); transition:color .25s ease, transform .25s var(--ease-spring); }
+  .cc-count.warn { color:var(--warn); }
+  .cc-count.over { color:var(--danger); transform:scale(1.12); font-weight:700; }
+
+  /* ===== 13 · ANIMATED CHECKBOX ===== */
+  .checks { display:grid; gap:14px; }
+  .chk { display:flex; align-items:center; gap:12px; cursor:pointer; user-select:none; font-size:15px; font-weight:500; }
+  .chk input { position:absolute; opacity:0; pointer-events:none; }
+  .chk .box {
+    width:26px; height:26px; border-radius:8px; border:2px solid var(--line);
+    display:grid; place-items:center; background:var(--surface);
+    transition:background .25s var(--ease-out), border-color .25s ease, transform .2s var(--ease-spring);
+  }
+  .chk .box svg { width:16px; height:16px; }
+  .chk .box svg path { stroke:#fff; stroke-width:3; fill:none; stroke-linecap:round; stroke-linejoin:round;
+    stroke-dasharray:22; stroke-dashoffset:22; transition:stroke-dashoffset .3s var(--ease-out); }
+  .chk input:checked + .box { background:var(--accent); border-color:var(--accent); }
+  .chk input:checked + .box svg path { stroke-dashoffset:0; }
+  .chk input:active + .box { transform:scale(.85); }
+  .chk input:focus-visible + .box { box-shadow:0 0 0 4px var(--accent-soft); }
+  .chk input:checked ~ .chk-text { color:var(--muted); text-decoration:line-through; }
+  .chk-text { transition:color .25s ease; }
+
+  /* ===== 14 · SEGMENTED CONTROL ===== */
+  .seg { position:relative; display:inline-flex; background:var(--line); border-radius:12px; padding:5px; }
+  .seg button { position:relative; z-index:1; border:none; background:none; cursor:pointer; font:inherit; font-weight:600; font-size:14px; color:var(--muted); padding:9px 20px; border-radius:9px; transition:color .3s ease; }
+  .seg button.active { color:var(--ink); }
+  .seg .pill { position:absolute; z-index:0; top:5px; bottom:5px; background:var(--surface); border-radius:9px; box-shadow:var(--shadow-sm); transition:left .35s var(--ease-spring), width .35s var(--ease-spring); }
+  .seg-out { font-size:13px; color:var(--muted); }
+
+  /* ===== 15 · EXPANDING SEARCH ===== */
+  .search { display:flex; align-items:center; height:48px; background:var(--surface); border:1.5px solid var(--line); border-radius:999px; padding:0 4px 0 0; transition:width .4s var(--ease-out), border-color .25s ease, box-shadow .25s ease; width:48px; overflow:hidden; }
+  .search.open { width:280px; border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
+  .search button { flex:0 0 48px; width:48px; height:48px; border:none; background:none; cursor:pointer; display:grid; place-items:center; color:var(--muted); }
+  .search input { flex:1; border:none; outline:none; font:inherit; font-size:15px; background:none; opacity:0; transition:opacity .3s ease .1s; min-width:0; }
+  .search.open input { opacity:1; }
+
+  /* ===== 16 · QUANTITY STEPPER ===== */
+  .stepper { display:inline-flex; align-items:center; border:1.5px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface); }
+  .stepper button { width:46px; height:46px; border:none; background:var(--surface); font-size:22px; color:var(--accent); cursor:pointer; transition:background .2s ease, transform .12s var(--ease-std); }
+  .stepper button:hover { background:var(--accent-soft); }
+  .stepper button:active { transform:scale(.88); }
+  .stepper button:disabled { color:var(--line); cursor:not-allowed; background:var(--surface); }
+  .stepper .qty { width:54px; text-align:center; font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; overflow:hidden; height:46px; position:relative; }
+  .stepper .qty span { position:absolute; inset:0; display:grid; place-items:center; }
+  .qty-flash { animation:qtyflash .3s var(--ease-out); }
+  @keyframes qtyflash { 0%{ transform:translateY(var(--from,8px)); opacity:0; } 100%{ transform:translateY(0); opacity:1; } }
+</style>
+</head>
+<body>
+
+  <nav class="topnav">
+    <div class="topnav__inner">
+      <a href="index.html" class="home">← Kit home</a>
+      <a href="01-buttons-and-clicks.html">01 Buttons</a>
+      <a href="02-forms-and-inputs.html" class="active">02 Forms</a>
+      <a href="03-feedback-and-status.html">03 Feedback</a>
+      <a href="04-navigation-and-content.html">04 Navigation</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <header class="lead">
+      <div class="lead__kicker">Lesson 02 · 8 interactions</div>
+      <h1>Forms &amp; Inputs</h1>
+      <p>Forms are where users do the real work — and where they abandon most often.
+         Good input micro-interactions reduce anxiety: they label clearly, validate as you go,
+         and confirm progress. Type in every field below to feel the difference.</p>
+    </header>
+
+    <main class="grid">
+
+      <!-- 09 FLOATING LABEL -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">09</span><h3>Floating label</h3></div>
+        <div class="demo__stage">
+          <div class="float field-w">
+            <input type="email" id="floatInput" placeholder=" " />
+            <label for="floatInput">Email address</label>
+          </div>
+          <p class="hint">Click in — the label glides up and out of the way.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body">Compact forms — <b>login, signup, checkout</b> — where you want a label's clarity without the vertical space it normally costs.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">The label doubles as placeholder, then animates to a persistent caption on focus. You never lose the field's name (a real problem with placeholder-only inputs).</p>
+        </div>
+      </article>
+
+      <!-- 10 LIVE VALIDATION -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">10</span><h3>Live validation</h3></div>
+        <div class="demo__stage">
+          <div class="field-w">
+            <div class="valid" id="validWrap">
+              <input type="email" id="validInput" placeholder="you@example.com" />
+              <svg class="vicon tick" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6"/></svg>
+              <svg class="vicon cross" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </div>
+            <p class="vmsg" id="validMsg">Enter an email — checked as you type.</p>
+          </div>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Email, username, and card fields.</b> Catch typos the moment they happen, not after a failed submit.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">Inline icons + a color border give instant pass/fail. The brief <b>shake</b> on error is a universal "nope" gesture borrowed from physical head-shaking.</p>
+        </div>
+      </article>
+
+      <!-- 11 PASSWORD STRENGTH -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">11</span><h3>Password strength</h3></div>
+        <div class="demo__stage">
+          <div class="pw field-w">
+            <input type="password" id="pwInput" placeholder="Create a password" />
+            <div class="pw-bars"><span></span><span></span><span></span><span></span></div>
+            <p class="pw-label" id="pwLabel">Type to see strength</p>
+          </div>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Account creation.</b> Nudges users toward stronger passwords without a hard block.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">Live bars turn an abstract rule ("make it strong") into visible, achievable progress. Color + word labels work together so it's clear even without seeing color.</p>
+        </div>
+      </article>
+
+      <!-- 12 CHARACTER COUNTER -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">12</span><h3>Character counter</h3></div>
+        <div class="demo__stage">
+          <div class="cc field-w">
+            <textarea id="ccInput" placeholder="What's happening?"></textarea>
+            <div class="cc-foot"><span class="cc-count" id="ccCount">0 / 120</span></div>
+          </div>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Tweets, bios, SMS, meta descriptions</b> — anywhere a hard length limit applies.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">The counter stays quiet, then shifts to amber near the limit and red+bigger when over. The escalation tells you <b>how much runway is left</b> before you hit it.</p>
+        </div>
+      </article>
+
+      <!-- 13 ANIMATED CHECKBOX -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">13</span><h3>Animated checkbox</h3></div>
+        <div class="demo__stage">
+          <div class="checks">
+            <label class="chk"><input type="checkbox" checked /><span class="box"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span><span class="chk-text">Confirm email address</span></label>
+            <label class="chk"><input type="checkbox" /><span class="box"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span><span class="chk-text">Add a payment method</span></label>
+            <label class="chk"><input type="checkbox" /><span class="box"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg></span><span class="chk-text">Invite a teammate</span></label>
+          </div>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>To-do lists, onboarding checklists, consent and filter options.</b></p>
+          <p class="tag">Why it works</p>
+          <p class="body">The checkmark is <b>drawn</b> stroke-by-stroke rather than appearing instantly — that motion reads as "completing" an action, which is exactly the feeling of ticking something off.</p>
+        </div>
+      </article>
+
+      <!-- 14 SEGMENTED CONTROL -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">14</span><h3>Segmented control</h3></div>
+        <div class="demo__stage">
+          <div class="seg" id="seg">
+            <span class="pill" id="segPill"></span>
+            <button class="active" data-val="Monthly">Monthly</button>
+            <button data-val="Yearly">Yearly</button>
+            <button data-val="Lifetime">Lifetime</button>
+          </div>
+          <p class="seg-out" id="segOut">Billing: <b>Monthly</b></p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Pricing toggles, view switchers (list/grid), iOS-style filters.</b> Two to four mutually-exclusive options.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">The sliding pill physically moves the "selected" highlight to your choice, so the change of state is one continuous motion rather than two separate on/off flickers.</p>
+        </div>
+      </article>
+
+      <!-- 15 EXPANDING SEARCH -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">15</span><h3>Expanding search</h3></div>
+        <div class="demo__stage">
+          <div class="search" id="search">
+            <button id="searchBtn" aria-label="Search">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            </button>
+            <input type="text" id="searchInput" placeholder="Search products…" />
+          </div>
+          <p class="hint">Click the icon to expand; click away to collapse.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Top navigation bars</b> where search matters but shouldn't dominate the layout until needed.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">Search hides as a single icon, then grows into a full field on demand — preserving header space while keeping the function one tap away. Auto-focus means you can type immediately.</p>
+        </div>
+      </article>
+
+      <!-- 16 QUANTITY STEPPER -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">16</span><h3>Quantity stepper</h3></div>
+        <div class="demo__stage">
+          <div class="stepper" id="stepper">
+            <button id="minus" aria-label="Decrease">−</button>
+            <div class="qty"><span id="qtyVal">1</span></div>
+            <button id="plus" aria-label="Increase">+</button>
+          </div>
+          <p class="hint">Numbers slide in the direction you're counting.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Carts, ticket counts, guest pickers.</b> Faster and less error-prone than typing into a number field.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">The number slides <b>up</b> when increasing and <b>down</b> when decreasing — reinforcing direction. The minus button disables at the minimum, so the rules are visible, not hidden.</p>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+<script>
+/* ===== 10 · LIVE VALIDATION: debounce-free check on every input ===== */
+(function () {
+  const wrap = document.getElementById('validWrap');
+  const input = document.getElementById('validInput');
+  const msg = document.getElementById('validMsg');
+  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  input.addEventListener('input', () => {
+    const v = input.value.trim();
+    wrap.classList.remove('ok', 'bad');
+    if (v === '') { msg.textContent = 'Enter an email — checked as you type.'; msg.style.color = ''; return; }
+    if (re.test(v)) { wrap.classList.add('ok'); msg.textContent = '✓ Looks good!'; msg.style.color = 'var(--success)'; }
+    else { wrap.classList.add('bad'); msg.textContent = 'That doesn’t look like a valid email yet.'; msg.style.color = 'var(--danger)'; }
+  });
+})();
+
+/* ===== 11 · PASSWORD STRENGTH: score 0-4 by length + variety ===== */
+(function () {
+  const input = document.getElementById('pwInput');
+  const bars = document.querySelectorAll('.pw-bars span');
+  const label = document.getElementById('pwLabel');
+  const palette = ['', '#ef4444', '#f59e0b', '#eab308', '#16a34a'];
+  const words = ['Type to see strength', 'Weak', 'Fair', 'Good', 'Strong'];
+  input.addEventListener('input', () => {
+    const v = input.value;
+    let score = 0;
+    if (v.length >= 8) score++;
+    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+    if (/\d/.test(v)) score++;
+    if (/[^A-Za-z0-9]/.test(v)) score++;
+    if (v.length === 0) score = 0;
+    bars.forEach((b, i) => b.style.background = i < score ? palette[score] : 'var(--line)');
+    label.textContent = words[score];
+    label.style.color = score ? palette[score] : 'var(--muted)';
+  });
+})();
+
+/* ===== 12 · CHARACTER COUNTER: live count with warn/over thresholds ===== */
+(function () {
+  const MAX = 120, WARN = 100;
+  const input = document.getElementById('ccInput');
+  const count = document.getElementById('ccCount');
+  input.addEventListener('input', () => {
+    const len = input.value.length;
+    count.textContent = len + ' / ' + MAX;
+    count.classList.toggle('warn', len >= WARN && len <= MAX);
+    count.classList.toggle('over', len > MAX);
+  });
+})();
+
+/* ===== 14 · SEGMENTED CONTROL: move the pill to the active button ===== */
+(function () {
+  const seg = document.getElementById('seg');
+  const pill = document.getElementById('segPill');
+  const out = document.getElementById('segOut');
+  const btns = [...seg.querySelectorAll('button')];
+  function move(btn) {
+    pill.style.left = btn.offsetLeft + 'px';
+    pill.style.width = btn.offsetWidth + 'px';
+  }
+  btns.forEach(btn => btn.addEventListener('click', () => {
+    btns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    move(btn);
+    out.innerHTML = 'Billing: <b>' + btn.dataset.val + '</b>';
+  }));
+  // position the pill under the default-active button (after layout settles)
+  requestAnimationFrame(() => move(seg.querySelector('.active')));
+})();
+
+/* ===== 15 · EXPANDING SEARCH: toggle width, autofocus, collapse on outside click ===== */
+(function () {
+  const box = document.getElementById('search');
+  const btn = document.getElementById('searchBtn');
+  const input = document.getElementById('searchInput');
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = box.classList.toggle('open');
+    if (open) input.focus(); else input.blur();
+  });
+  document.addEventListener('click', (e) => {
+    if (!box.contains(e.target) && !input.value) box.classList.remove('open');
+  });
+})();
+
+/* ===== 16 · QUANTITY STEPPER: clamp to [1,10], animate number in/out ===== */
+(function () {
+  const MIN = 1, MAX = 10;
+  let qty = 1;
+  let val = document.getElementById('qtyVal'); // reassigned on each render
+  const minus = document.getElementById('minus');
+  const plus = document.getElementById('plus');
+  function render(dir) {
+    // swap in a fresh element so the slide animation re-triggers each time
+    const span = document.createElement('span');
+    span.id = 'qtyVal';
+    span.textContent = qty;
+    span.className = 'qty-flash';
+    span.style.setProperty('--from', dir > 0 ? '14px' : '-14px'); // up vs down
+    val.replaceWith(span);
+    val = span; // keep the reference pointing at the live node
+    minus.disabled = qty <= MIN;
+    plus.disabled = qty >= MAX;
+  }
+  minus.addEventListener('click', () => { if (qty > MIN) { qty--; render(-1); } });
+  plus.addEventListener('click',  () => { if (qty < MAX) { qty++; render(1); } });
+  minus.disabled = true; // start at the minimum
+})();
+</script>
+</body>
+</html>

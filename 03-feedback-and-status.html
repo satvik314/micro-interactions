@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>03 · Feedback &amp; System Status — Micro-Interactions</title>
+<style>
+  /* ============ SHARED BASE (same tokens + chrome as other lessons) ============ */
+  :root {
+    --bg:#f4f5fb; --surface:#fff; --ink:#1a1b2e; --muted:#6b7088; --line:#e7e9f3;
+    --accent:#6366f1; --accent-2:#ec4899; --accent-soft:#eef0ff;
+    --success:#16a34a; --danger:#ef4444; --warn:#f59e0b;
+    --shadow-sm:0 1px 2px rgba(20,20,50,.06),0 1px 3px rgba(20,20,50,.07);
+    --shadow-md:0 6px 18px rgba(20,20,50,.09);
+    --shadow-lg:0 18px 40px rgba(20,20,50,.16);
+    --ease-spring:cubic-bezier(.34,1.56,.64,1);
+    --ease-out:cubic-bezier(.16,1,.3,1);
+    --ease-std:cubic-bezier(.4,0,.2,1);
+    --radius:16px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:var(--font); background:var(--bg); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 24px; }
+  .topnav { position:sticky; top:0; z-index:50; backdrop-filter:saturate(180%) blur(12px); background:rgba(244,245,251,.8); border-bottom:1px solid var(--line); }
+  .topnav__inner { max-width:1100px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; gap:18px; }
+  .topnav a { text-decoration:none; color:var(--muted); font-size:14px; font-weight:600; transition:color .25s ease; }
+  .topnav a:hover { color:var(--ink); }
+  .topnav a.home { color:var(--accent); margin-right:auto; }
+  .topnav a.active { color:var(--ink); }
+  @media (max-width:720px){ .topnav a:not(.home):not(.active){ display:none; } }
+  .lead { padding:54px 0 30px; }
+  .lead__kicker { font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .lead h1 { font-size:clamp(30px,5vw,44px); letter-spacing:-.02em; margin:10px 0 12px; }
+  .lead p { max-width:640px; color:var(--muted); font-size:17px; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:22px; padding-bottom:64px; }
+  .demo { display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow-sm); }
+  .demo__head { display:flex; align-items:center; gap:12px; padding:18px 22px 0; }
+  .demo__num { font-family:var(--mono); font-size:13px; font-weight:700; color:var(--accent); background:var(--accent-soft); padding:3px 9px; border-radius:7px; }
+  .demo__head h3 { font-size:18px; letter-spacing:-.01em; }
+  .demo__stage { flex:1; display:grid; place-items:center; gap:14px; min-height:200px; padding:30px 22px;
+    background:radial-gradient(440px 200px at 50% 0, rgba(99,102,241,.045), transparent 70%),
+      repeating-linear-gradient(45deg, transparent 0 11px, rgba(99,102,241,.022) 11px 12px); }
+  .demo__notes { border-top:1px solid var(--line); padding:16px 22px 20px; display:grid; gap:4px; }
+  .tag { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  .demo__notes p.body { font-size:14px; color:var(--muted); margin-bottom:8px; }
+  .demo__notes p.body b { color:var(--ink); font-weight:600; }
+  code { font-family:var(--mono); background:var(--accent-soft); color:var(--accent); padding:1px 5px; border-radius:5px; font-size:.9em; }
+  .hint { font-size:12.5px; color:var(--muted); font-style:italic; }
+  .mini-btn { font:inherit; font-weight:600; font-size:14px; color:#fff; background:var(--accent); border:none; cursor:pointer; padding:11px 20px; border-radius:10px; transition:transform .12s var(--ease-std), background .2s ease; }
+  .mini-btn:hover { background:#5557e0; }
+  .mini-btn:active { transform:scale(.96); }
+  .mini-btn.ghost { background:var(--surface); color:var(--accent); border:1.5px solid var(--line); }
+  @media (max-width:720px){ .grid{ grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion:reduce){ *{ transition:none!important; animation:none!important; } }
+
+  /* ===== 17 · SKELETON LOADER ===== */
+  .sk-card { width:100%; max-width:300px; border:1px solid var(--line); border-radius:12px; padding:16px; background:var(--surface); }
+  .sk-row { display:flex; gap:12px; align-items:center; margin-bottom:14px; }
+  .sk-avatar { width:44px; height:44px; border-radius:50%; flex:0 0 44px; }
+  .sk-lines { flex:1; display:grid; gap:7px; }
+  .sk-line { height:10px; border-radius:5px; }
+  .sk-line.short { width:55%; }
+  .sk-block { height:46px; border-radius:8px; }
+  .shimmer { background:linear-gradient(100deg, var(--line) 30%, #f1f2fa 50%, var(--line) 70%); background-size:200% 100%; animation:shimmer 1.3s linear infinite; }
+  @keyframes shimmer { to { background-position:-200% 0; } }
+  /* real content (hidden until loaded) */
+  .sk-real { display:none; animation:fadeUp .4s var(--ease-out); }
+  .sk-card.loaded .sk-skeleton { display:none; }
+  .sk-card.loaded .sk-real { display:block; }
+  .sk-real .name { font-weight:700; font-size:15px; }
+  .sk-real .meta { color:var(--muted); font-size:13px; }
+  .sk-real .body-txt { font-size:13.5px; color:var(--muted); margin-top:10px; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+  /* ===== 18 · TOAST ===== */
+  .toast-stack { position:fixed; right:20px; bottom:20px; display:flex; flex-direction:column; gap:10px; z-index:200; align-items:flex-end; }
+  .toast { display:flex; align-items:center; gap:11px; background:var(--ink); color:#fff; padding:13px 16px; border-radius:12px; box-shadow:var(--shadow-lg); font-size:14px; font-weight:500; min-width:220px; position:relative; overflow:hidden;
+    animation:toastIn .45s var(--ease-spring); }
+  .toast.leaving { animation:toastOut .35s var(--ease-out) forwards; }
+  .toast .dot { width:22px; height:22px; border-radius:50%; flex:0 0 22px; display:grid; place-items:center; }
+  .toast.success .dot { background:var(--success); }
+  .toast.error .dot { background:var(--danger); }
+  .toast .dot svg { width:13px; height:13px; }
+  .toast .bar { position:absolute; left:0; bottom:0; height:3px; background:rgba(255,255,255,.55); animation:toastBar 3s linear forwards; }
+  @keyframes toastIn { from { opacity:0; transform:translateX(40px) scale(.9); } to { opacity:1; transform:none; } }
+  @keyframes toastOut { to { opacity:0; transform:translateX(40px) scale(.9); } }
+  @keyframes toastBar { from { width:100%; } to { width:0; } }
+
+  /* ===== 19 · MULTI-STEP PROGRESS ===== */
+  .steps { display:flex; align-items:center; width:100%; max-width:320px; }
+  .step { display:flex; flex-direction:column; align-items:center; gap:6px; position:relative; z-index:1; }
+  .step .dot { width:34px; height:34px; border-radius:50%; background:var(--surface); border:2px solid var(--line); display:grid; place-items:center; font-size:14px; font-weight:700; color:var(--muted); transition:all .35s var(--ease-spring); }
+  .step .lbl { font-size:11.5px; color:var(--muted); font-weight:600; transition:color .3s ease; }
+  .step.done .dot { background:var(--success); border-color:var(--success); color:#fff; }
+  .step.active .dot { background:var(--accent); border-color:var(--accent); color:#fff; transform:scale(1.12); box-shadow:0 0 0 5px var(--accent-soft); }
+  .step.active .lbl, .step.done .lbl { color:var(--ink); }
+  .connector { flex:1; height:3px; background:var(--line); margin:0 -2px; position:relative; top:-13px; border-radius:2px; overflow:hidden; }
+  .connector::after { content:""; position:absolute; inset:0; width:0; background:var(--success); transition:width .45s var(--ease-out); }
+  .connector.filled::after { width:100%; }
+
+  /* ===== 20 · COUNT-UP NUMBER ===== */
+  .stat { text-align:center; }
+  .stat .num { font-size:46px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums;
+    background:linear-gradient(120deg,var(--accent),var(--accent-2)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .stat .cap { font-size:13px; color:var(--muted); font-weight:600; }
+
+  /* ===== 21 · TOOLTIP ===== */
+  .tt-row { display:flex; gap:14px; }
+  .tt { position:relative; }
+  .tt .trigger { width:46px; height:46px; border-radius:12px; border:1.5px solid var(--line); background:var(--surface); display:grid; place-items:center; cursor:help; color:var(--muted); transition:border-color .2s ease, color .2s ease; }
+  .tt:hover .trigger { border-color:var(--accent); color:var(--accent); }
+  .tt .bubble {
+    position:absolute; bottom:calc(100% + 10px); left:50%; transform:translateX(-50%) translateY(6px) scale(.9);
+    background:var(--ink); color:#fff; font-size:12.5px; font-weight:500; white-space:nowrap;
+    padding:7px 11px; border-radius:8px; pointer-events:none; opacity:0;
+    transition:opacity .2s ease, transform .25s var(--ease-spring);
+  }
+  .tt .bubble::after { content:""; position:absolute; top:100%; left:50%; transform:translateX(-50%); border:6px solid transparent; border-top-color:var(--ink); }
+  .tt:hover .bubble, .tt:focus-within .bubble { opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
+
+  /* ===== 22 · STAR RATING ===== */
+  .stars { display:flex; gap:4px; }
+  .stars button { background:none; border:none; cursor:pointer; padding:2px; color:var(--line); transition:transform .15s var(--ease-spring), color .15s ease; }
+  .stars button svg { width:34px; height:34px; display:block; }
+  .stars button:hover { transform:scale(1.2); }
+  .stars button.lit { color:var(--warn); }
+  .stars-out { font-size:13px; color:var(--muted); min-height:18px; }
+
+  /* ===== 23 · SUCCESS CHECKMARK ===== */
+  .success-wrap { display:grid; place-items:center; gap:10px; }
+  .succ-circle { width:78px; height:78px; }
+  .succ-circle circle { fill:none; stroke:var(--success); stroke-width:3; stroke-dasharray:233; stroke-dashoffset:233; }
+  .succ-circle path { fill:none; stroke:var(--success); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:48; stroke-dashoffset:48; }
+  .success-wrap.go .succ-circle circle { animation:drawCircle .5s var(--ease-out) forwards; }
+  .success-wrap.go .succ-circle path { animation:drawCheck .35s var(--ease-out) .45s forwards; }
+  .success-wrap.go .succ-msg { animation:fadeUp .4s var(--ease-out) .6s both; }
+  @keyframes drawCircle { to { stroke-dashoffset:0; } }
+  @keyframes drawCheck { to { stroke-dashoffset:0; } }
+  .succ-msg { font-weight:700; color:var(--success); opacity:0; }
+</style>
+</head>
+<body>
+
+  <nav class="topnav">
+    <div class="topnav__inner">
+      <a href="index.html" class="home">← Kit home</a>
+      <a href="01-buttons-and-clicks.html">01 Buttons</a>
+      <a href="02-forms-and-inputs.html">02 Forms</a>
+      <a href="03-feedback-and-status.html" class="active">03 Feedback</a>
+      <a href="04-navigation-and-content.html">04 Navigation</a>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <header class="lead">
+      <div class="lead__kicker">Lesson 03 · 7 interactions</div>
+      <h1>Feedback &amp; System Status</h1>
+      <p>"Visibility of system status" is usability rule #1. When the interface is thinking,
+         saving, or progressing, the user should never wonder what's going on. These patterns
+         keep people informed — and patient. Press the buttons to trigger each one.</p>
+    </header>
+
+    <main class="grid">
+
+      <!-- 17 SKELETON LOADER -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">17</span><h3>Skeleton loader</h3></div>
+        <div class="demo__stage">
+          <div class="sk-card" id="skCard">
+            <div class="sk-skeleton">
+              <div class="sk-row">
+                <div class="sk-avatar shimmer"></div>
+                <div class="sk-lines"><div class="sk-line shimmer"></div><div class="sk-line short shimmer"></div></div>
+              </div>
+              <div class="sk-block shimmer"></div>
+            </div>
+            <div class="sk-real">
+              <div class="sk-row">
+                <div class="sk-avatar" style="background:linear-gradient(135deg,var(--accent),var(--accent-2));"></div>
+                <div><div class="name">Ada Lovelace</div><div class="meta">Product Designer</div></div>
+              </div>
+              <p class="body-txt">"Loaded! The layout never jumped — the skeleton reserved the exact space."</p>
+            </div>
+          </div>
+          <button class="mini-btn ghost" id="skReload">Reload content</button>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Feeds, dashboards, profile cards</b> — content that arrives from a network request a moment after the page.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">A skeleton mirrors the final layout's shape, so the page feels <b>already there, just filling in</b>. It prevents layout shift and feels faster than a blank spinner, even at the same speed.</p>
+        </div>
+      </article>
+
+      <!-- 18 TOAST -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">18</span><h3>Toast notification</h3></div>
+        <div class="demo__stage">
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button class="mini-btn" id="toastOk">Save changes</button>
+            <button class="mini-btn ghost" id="toastErr">Trigger error</button>
+          </div>
+          <p class="hint">Toasts stack at the corner and auto-dismiss in 3s.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Confirmations and non-blocking errors:</b> "Saved", "Link copied", "Couldn't connect". Brief, low-priority news.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">It appears at the screen edge — present but not modal — and the <b>countdown bar</b> shows exactly how long until it leaves, so it never feels like it vanished too soon.</p>
+        </div>
+      </article>
+
+      <!-- 19 MULTI-STEP PROGRESS -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">19</span><h3>Multi-step progress</h3></div>
+        <div class="demo__stage">
+          <div class="steps" id="steps">
+            <div class="step active"><div class="dot">1</div><div class="lbl">Cart</div></div>
+            <div class="connector"></div>
+            <div class="step"><div class="dot">2</div><div class="lbl">Shipping</div></div>
+            <div class="connector"></div>
+            <div class="step"><div class="dot">3</div><div class="lbl">Payment</div></div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <button class="mini-btn ghost" id="stepBack">Back</button>
+            <button class="mini-btn" id="stepNext">Continue</button>
+          </div>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Checkout, onboarding, multi-page forms.</b> Anything broken into a sequence of stages.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">Showing all steps sets expectations ("3 stages, I'm on 1"). The connector <b>fills</b> as you advance and past steps flip to a checkmark — turning a long task into visible momentum.</p>
+        </div>
+      </article>
+
+      <!-- 20 COUNT-UP NUMBER -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">20</span><h3>Count-up number</h3></div>
+        <div class="demo__stage">
+          <div class="stat"><div class="num" id="countNum">0</div><div class="cap">Active users this month</div></div>
+          <button class="mini-btn" id="countBtn">Animate count</button>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Landing-page stats, dashboards, results screens</b> — "12,480 trees planted", "98% uptime".</p>
+          <p class="tag">Why it works</p>
+          <p class="body">A number that rolls up draws the eye and signals "this value was just calculated for you." Easing the count to <b>decelerate at the end</b> makes the final figure land with emphasis.</p>
+        </div>
+      </article>
+
+      <!-- 21 TOOLTIP -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">21</span><h3>Tooltip</h3></div>
+        <div class="demo__stage">
+          <div class="tt-row">
+            <span class="tt"><button class="trigger" aria-label="Info"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg></button><span class="bubble" role="tooltip">We never share your email.</span></span>
+            <span class="tt"><button class="trigger" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button><span class="bubble" role="tooltip">Open settings</span></span>
+            <span class="tt"><button class="trigger" aria-label="Help">?</button><span class="bubble" role="tooltip">Tab here with your keyboard too!</span></span>
+          </div>
+          <p class="hint">Hover (or keyboard-focus) each icon.</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Icon-only buttons, abbreviations, form-field hints.</b> Explaining the non-obvious on demand.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">The bubble fades + grows from the trigger so the connection is obvious. A small arrow points back to its source. Using <code>:focus-within</code> means keyboard users get it too.</p>
+        </div>
+      </article>
+
+      <!-- 22 STAR RATING -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">22</span><h3>Star rating</h3></div>
+        <div class="demo__stage">
+          <div class="stars" id="stars">
+            <button data-v="1" aria-label="1 star"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></button>
+            <button data-v="2" aria-label="2 stars"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></button>
+            <button data-v="3" aria-label="3 stars"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></button>
+            <button data-v="4" aria-label="4 stars"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></button>
+            <button data-v="5" aria-label="5 stars"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 20.4l1.4-6.8L2.2 9l6.9-.7z"/></svg></button>
+          </div>
+          <p class="stars-out" id="starsOut">Tap to rate</p>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Reviews, feedback prompts, ratings.</b> The five-star pattern everyone already understands.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">Stars fill on <b>hover</b> before you commit, so you preview your score risk-free. The bounce on each star makes selecting feel responsive and a little playful.</p>
+        </div>
+      </article>
+
+      <!-- 23 SUCCESS CHECKMARK -->
+      <article class="demo">
+        <div class="demo__head"><span class="demo__num">23</span><h3>Success confirmation</h3></div>
+        <div class="demo__stage">
+          <div class="success-wrap" id="succWrap">
+            <svg class="succ-circle" viewBox="0 0 84 84"><circle cx="42" cy="42" r="37"/><path d="M26 43l11 11 21-23"/></svg>
+            <span class="succ-msg">Payment received</span>
+          </div>
+          <button class="mini-btn" id="succBtn">Complete payment</button>
+        </div>
+        <div class="demo__notes">
+          <p class="tag">Use case</p>
+          <p class="body"><b>Order confirmed, file uploaded, message sent.</b> The satisfying "it worked" moment at the end of a flow.</p>
+          <p class="tag">Why it works</p>
+          <p class="body">Drawing the circle <b>then</b> the check (a quick one-two beat) mimics a hand-drawn tick. That deliberate sequence feels more rewarding — and final — than an icon that just pops in.</p>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <!-- toasts are appended here -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<script>
+/* ===== 17 · SKELETON: flip to "loading" then reveal real content ===== */
+(function () {
+  const card = document.getElementById('skCard');
+  const btn = document.getElementById('skReload');
+  btn.addEventListener('click', () => {
+    card.classList.remove('loaded');        // show skeleton
+    setTimeout(() => card.classList.add('loaded'), 1500); // "data arrives"
+  });
+  setTimeout(() => card.classList.add('loaded'), 1500);   // initial load
+})();
+
+/* ===== 18 · TOAST: build, stack, auto-dismiss after 3s ===== */
+(function () {
+  const stack = document.getElementById('toastStack');
+  const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6"/></svg>';
+  const cross = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  function toast(type, text) {
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.innerHTML = '<span class="dot">' + (type === 'success' ? tick : cross) + '</span><span>' + text + '</span><span class="bar"></span>';
+    stack.appendChild(el);
+    const close = () => { el.classList.add('leaving'); el.addEventListener('animationend', () => el.remove()); };
+    const timer = setTimeout(close, 3000);
+    el.addEventListener('click', () => { clearTimeout(timer); close(); }); // dismiss early
+  }
+  document.getElementById('toastOk').addEventListener('click', () => toast('success', 'Changes saved'));
+  document.getElementById('toastErr').addEventListener('click', () => toast('error', 'Could not connect'));
+})();
+
+/* ===== 19 · MULTI-STEP: advance/retreat, fill connectors, mark done ===== */
+(function () {
+  const wrap = document.getElementById('steps');
+  const steps = [...wrap.querySelectorAll('.step')];
+  const conns = [...wrap.querySelectorAll('.connector')];
+  let i = 0;
+  function render() {
+    steps.forEach((s, n) => {
+      s.classList.toggle('done', n < i);
+      s.classList.toggle('active', n === i);
+      const dot = s.querySelector('.dot');
+      dot.innerHTML = n < i ? '✓' : (n + 1);
+    });
+    conns.forEach((c, n) => c.classList.toggle('filled', n < i));
+  }
+  document.getElementById('stepNext').addEventListener('click', () => { if (i < steps.length - 1) { i++; render(); } });
+  document.getElementById('stepBack').addEventListener('click', () => { if (i > 0) { i--; render(); } });
+})();
+
+/* ===== 20 · COUNT-UP: rAF loop with ease-out so it decelerates ===== */
+(function () {
+  const el = document.getElementById('countNum');
+  const btn = document.getElementById('countBtn');
+  const TARGET = 12480, DUR = 1600;
+  function run() {
+    const start = performance.now();
+    function frame(now) {
+      const t = Math.min((now - start) / DUR, 1);
+      const eased = 1 - Math.pow(1 - t, 3);     // cubic ease-out
+      el.textContent = Math.round(TARGET * eased).toLocaleString();
+      if (t < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  btn.addEventListener('click', run);
+  run(); // play once on load
+})();
+
+/* ===== 22 · STAR RATING: hover preview + click to lock in ===== */
+(function () {
+  const wrap = document.getElementById('stars');
+  const out = document.getElementById('starsOut');
+  const btns = [...wrap.querySelectorAll('button')];
+  let rating = 0;
+  const words = ['', 'Poor', 'Fair', 'Good', 'Great', 'Excellent'];
+  const paint = (n) => btns.forEach((b, idx) => b.classList.toggle('lit', idx < n));
+  btns.forEach((b, idx) => {
+    b.addEventListener('mouseenter', () => paint(idx + 1));
+    b.addEventListener('click', () => { rating = idx + 1; paint(rating); out.textContent = rating + '/5 — ' + words[rating]; });
+  });
+  wrap.addEventListener('mouseleave', () => paint(rating)); // revert to locked rating
+})();
+
+/* ===== 23 · SUCCESS: replay the draw animation each click ===== */
+(function () {
+  const wrap = document.getElementById('succWrap');
+  const btn = document.getElementById('succBtn');
+  btn.addEventListener('click', () => {
+    wrap.classList.remove('go');
+    void wrap.offsetWidth;       // force reflow so the animation can restart
+    wrap.classList.add('go');
+  });
+})();
+</script>
+</body>
+</html>
